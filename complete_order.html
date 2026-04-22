@@ -1,0 +1,101 @@
+{% extends 'main.html' %}
+{% load static %}
+{% block breadcrumb %}
+<div class="pagetitle">
+    <h1>Ready for Delivery <span id="count" class="badge rounded-pill bg-primary mx-2">{{ count }}</span></h1>
+    <nav>
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'main' %}">Dashboard</a></li>
+            <li class="breadcrumb-item">Sales</li>
+            <li class="breadcrumb-item active">Ready for Delivery</li>
+        </ol>
+    </nav>
+</div>
+{% endblock breadcrumb %}
+
+{% block content %}
+{% if messages %}
+{% for message in messages %}
+<div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show">
+    {{ message }} <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endfor %}
+{% endif %}
+
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center pt-3 pb-2">
+        <h5 class="card-title mb-0">Orders Ready — Awaiting Delivery</h5>
+        <div class="d-flex gap-2">
+            <a href="{% url 'pending_order' %}" class="btn btn-outline-warning btn-sm"><i class="bi bi-hourglass me-1"></i>Pending Orders</a>
+        </div>
+    </div>
+    <table class="table table-hover datatable">
+        <thead class="table-light">
+            <tr>
+                <th>#</th>
+                <th>Date</th>
+                <th>Bill No</th>
+                <th>Customer</th>
+                <th>Mobile</th>
+                <th>Payable (₹)</th>
+                <th>Advance (₹)</th>
+                <th>Pending (₹)</th>
+                <th>Delivery Date</th>
+                <th>By</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for i in data %}
+        <tr {% if i.pendingamount and i.pendingamount > 0 %}class="table-warning"{% endif %}>
+            <td>{{ i.id }}</td>
+            <td>{{ i.billdate|date:"d/m/Y" }}</td>
+            <td><strong>#{{ i.billno }}</strong></td>
+            <td>{{ i.name|title }}</td>
+            <td>{{ i.mobno }}</td>
+            <td>₹{{ i.paybleamount }}</td>
+            <td>₹{{ i.advanceamount|default:"0" }}</td>
+            <td>
+                {% if i.pendingamount and i.pendingamount > 0 %}
+                <span class="badge bg-danger">₹{{ i.pendingamount }}</span>
+                {% else %}
+                <span class="badge bg-success">Paid</span>
+                {% endif %}
+            </td>
+            <td>{{ i.deliverydate|date:"d/m/Y" }}</td>
+            <td>{{ i.generatedby }}</td>
+            <td>
+                <div class="d-flex gap-1 flex-wrap">
+                    <a href="{% url 'update_order1' i.id %}" class="btn btn-success btn-sm" title="Mark Delivered">
+                        <i class="bi bi-truck"></i>
+                    </a>
+                    <a href="{% url 'deliver_option' i.id %}" class="btn btn-warning btn-sm" title="Update Amount">
+                        <i class="bi bi-currency-rupee"></i>
+                    </a>
+                    <a href="{% url 'deliver_anyway' i.id %}" class="btn btn-secondary btn-sm" title="Deliver Anyway (Ignore Pending)">
+                        <i class="bi bi-arrow-right-circle"></i>
+                    </a>
+                    <a href="{% url 'download_invoice_view' i.id %}" target="_blank" class="btn btn-danger btn-sm" title="Print Invoice">
+                        <i class="bi bi-printer"></i>
+                    </a>
+                </div>
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="11" class="text-center py-4 text-muted"><i class="bi bi-inbox me-2"></i>No orders ready for delivery.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <div class="text-muted small mt-2">
+        <i class="bi bi-truck text-success me-1"></i> = Mark Delivered &nbsp;
+        <i class="bi bi-currency-rupee text-warning me-1"></i> = Update Amount &nbsp;
+        <i class="bi bi-arrow-right-circle text-secondary me-1"></i> = Deliver Anyway &nbsp;
+        <i class="bi bi-printer text-danger me-1"></i> = Print Invoice
+    </div>
+  </div>
+</div>
+
+<script src="{% static 'js/jquery.min.js' %}"></script>
+<script src="{% static 'js/message.js' %}"></script>
+{% endblock content %}

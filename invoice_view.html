@@ -1,0 +1,163 @@
+{% extends 'customer_portal/base.html' %}
+{% block title %}Invoice #{{ invoice.billno }} - Balaji Opticals{% endblock %}
+{% block nav_orders %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <h2><i class="bi bi-receipt me-2"></i>Invoice #{{ invoice.billno }}</h2>
+        <p class="mb-0 opacity-75">View your invoice details</p>
+    </div>
+</div>
+
+<div class="container pb-5" style="max-width:800px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <a href="{% url 'customer_orders' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Orders</a>
+        <span class="badge bg-{% if invoice.deliver_status == 'yes' %}success{% elif invoice.order_status == 'yes' %}primary{% else %}warning text-dark{% endif %} px-3 py-2">
+            {% if invoice.deliver_status == 'yes' %}Delivered{% elif invoice.order_status == 'yes' %}Ready for Pickup{% else %}Processing{% endif %}
+        </span>
+    </div>
+
+    <!-- Shop Header -->
+    <div class="card mb-3">
+        <div class="card-body text-center py-4" style="background:linear-gradient(135deg,#1e3a5f,#2563eb);border-radius:12px;">
+            <h3 class="text-white fw-bold mb-1">SHREE BALAJI OPTICALS</h3>
+            <p class="text-white opacity-75 mb-1">Contact Lens, Sunglasses, Spectacles Frames</p>
+            <p class="text-white small opacity-75">Laxmi Narayan Complex, Near PMT Bus Stop, Chinchwadgaon 411033</p>
+            <p class="text-white small opacity-75">Mob: 9923231665 | Mail: gajanan@balajiopticals.in</p>
+        </div>
+    </div>
+
+    <!-- Invoice Details -->
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6 class="text-muted small">BILL TO</h6>
+                    <p class="fw-bold mb-1">{{ invoice.name|title }}</p>
+                    <p class="text-muted small mb-0">{{ customer.address }}, {{ customer.city }}, {{ customer.state }}</p>
+                    <p class="text-muted small">Mob: {{ invoice.mobno }}</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <table class="table table-sm table-borderless mb-0">
+                        <tr><td class="text-muted small">Invoice No:</td><td class="fw-bold">#{{ invoice.billno }}</td></tr>
+                        <tr><td class="text-muted small">Invoice Date:</td><td>{{ invoice.billdate|date:"d M Y" }}</td></tr>
+                        <tr><td class="text-muted small">Delivery Date:</td><td>{{ invoice.deliverydate|date:"d M Y" }}</td></tr>
+                        <tr><td class="text-muted small">Payment Mode:</td><td>{{ invoice.paymentmode|default:"Cash"|capfirst }}</td></tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Products Table -->
+    <div class="card mb-3">
+        <div class="card-body">
+            <h6 class="fw-bold mb-3"><i class="bi bi-bag me-2"></i>Products</h6>
+            <table class="table table-bordered mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Product</th>
+                        <th>Description</th>
+                        <th class="text-end">MRP (₹)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in products %}
+                    <tr>
+                        <td>{{ p.product }}</td>
+                        <td class="text-muted small">{{ p.description }}</td>
+                        <td class="text-end">₹{{ p.mrp }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="3" class="text-center text-muted">No products found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Amount Summary -->
+    <div class="card mb-3">
+        <div class="card-body">
+            <h6 class="fw-bold mb-3"><i class="bi bi-calculator me-2"></i>Amount Summary</h6>
+            <div class="row justify-content-end">
+                <div class="col-md-6">
+                    <table class="table table-sm table-borderless">
+                        <tr><td class="text-muted">Total MRP:</td><td class="text-end">₹{{ invoice.totalrs }}</td></tr>
+                        {% if invoice.discountper %}
+                        <tr><td class="text-muted">Discount ({{ invoice.discountper }}%):</td><td class="text-end text-danger">-₹{{ invoice.discountamount }}</td></tr>
+                        {% endif %}
+                        <tr class="border-top"><td class="fw-bold">Payable Amount:</td><td class="text-end fw-bold text-primary fs-5">₹{{ invoice.paybleamount }}</td></tr>
+                        {% if invoice.advanceamount %}
+                        <tr><td class="text-muted">Advance Paid:</td><td class="text-end text-success">₹{{ invoice.advanceamount }}</td></tr>
+                        {% endif %}
+                        {% if invoice.pendingamount and invoice.pendingamount > 0 %}
+                        <tr><td class="text-danger fw-bold">Balance Due:</td><td class="text-end text-danger fw-bold">₹{{ invoice.pendingamount }}</td></tr>
+                        {% else %}
+                        <tr><td class="text-success fw-bold">Status:</td><td class="text-end"><span class="badge bg-success">Fully Paid</span></td></tr>
+                        {% endif %}
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Prescription -->
+    {% if prescription %}
+    <div class="card mb-3">
+        <div class="card-body">
+            <h6 class="fw-bold mb-3"><i class="bi bi-clipboard-pulse me-2"></i>Prescription Details</h6>
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm text-center">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Eye</th><th>SPH</th><th>CYL</th><th>AXIS</th><th>VISION</th>
+                            {% if prescription.RADD %}<th>ADD</th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="fw-bold text-primary">Right (D)</td>
+                            <td>{{ prescription.RDSPH }}</td><td>{{ prescription.RDCYL }}</td>
+                            <td>{{ prescription.RDAXIS }}</td><td>{{ prescription.RDVISION }}</td>
+                            {% if prescription.RADD %}<td>{{ prescription.RADD }}</td>{% endif %}
+                        </tr>
+                        <tr>
+                            <td class="fw-bold text-success">Left (D)</td>
+                            <td>{{ prescription.LDSPH }}</td><td>{{ prescription.LDCYL }}</td>
+                            <td>{{ prescription.LDAXIS }}</td><td>{{ prescription.LDVISION }}</td>
+                            {% if prescription.LADD %}<td>{{ prescription.LADD }}</td>{% endif %}
+                        </tr>
+                        {% if prescription.RNSPH %}
+                        <tr>
+                            <td class="fw-bold text-primary">Right (N)</td>
+                            <td>{{ prescription.RNSPH }}</td><td>{{ prescription.RNCYL }}</td>
+                            <td>{{ prescription.RNAXIS }}</td><td>{{ prescription.RNVISION }}</td>
+                            {% if prescription.RADD %}<td>—</td>{% endif %}
+                        </tr>
+                        <tr>
+                            <td class="fw-bold text-success">Left (N)</td>
+                            <td>{{ prescription.LNSPH }}</td><td>{{ prescription.LNCYL }}</td>
+                            <td>{{ prescription.LNAXIS }}</td><td>{{ prescription.LNVISION }}</td>
+                            {% if prescription.LADD %}<td>—</td>{% endif %}
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-muted small mt-2 mb-0">Prescription Date: {{ prescription.date|date:"d M Y" }}</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Terms -->
+    <div class="card border-0 bg-light">
+        <div class="card-body py-3">
+            <p class="text-muted small mb-1"><i class="bi bi-info-circle me-1"></i>Goods once sold will not be taken back.</p>
+            <p class="text-muted small mb-1"><i class="bi bi-info-circle me-1"></i>Please carry your specs within 15 days after delivery date.</p>
+            <p class="text-muted small mb-0"><i class="bi bi-info-circle me-1"></i>Please bring the bill receipt when you come to pick up your specs.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
